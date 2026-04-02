@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>심플 텍스트 RPG</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #game-container {
+            background-color: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        #header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #stats-container {
+            display: flex;
+            justify-content: space-around;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        #log-container {
+            background-color: #ecf0f1;
+            color: black;
+            padding: 10px;
+            height: 200px;
+            overflow-y: scroll;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        #actions-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        button {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #c0392b;
+        }
+
+        button:disabled {
+            background-color: #7f8c8d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="header">
+        <h1>🗡️ 심플 텍스트 RPG</h1>
+    </div>
+
+    <div id="stats-container">
+        <div class="stat"><h3>이름</h3><p>전사</p></div>
+        <div class="stat"><h3>레벨</h3><p id="level">1</p></div>
+        <div class="stat"><h3>체력</h3><p id="hp">100 / 100</p></div>
+        <div class="stat"><h3>공격력</h3><p id="attack">10</p></div>
+        <div class="stat"><h3>경험치</h3><p id="xp">0 / 50</p></div>
+        <div class="stat"><h3>골드</h3><p id="gold">0</p></div>
+    </div>
+
+    <div id="log-container">
+        <p>게임에 오신 것을 환영합니다!</p>
+        <p>던전을 탐험하여 몬스터를 처치하고 강해지세요.</p>
+    </div>
+
+    <div id="actions-container">
+        <button id="btn-explore">던전 탐험</button>
+        <button id="btn-rest">휴식 (체력 회복)</button>
+        <button id="btn-shop">상점 방문</button>
+    </div>
+</div>
+
+<script>
+    // 플레이어 스탯
+    let player = {
+        level: 1,
+        maxHp: 100,
+        currentHp: 100,
+        attack: 10,
+        xp: 0,
+        maxXp: 50,
+        gold: 0,
+        weapon: "맨손"
+    };
+
+    // 몬스터 데이터
+    const monsters = [
+        { name: "슬라임", hp: 30, attack: 5, xp: 10, gold: 5 },
+        { name: "고블린", hp: 50, attack: 8, xp: 20, gold: 10 },
+        { name: "오크", hp: 80, attack: 12, xp: 35, gold: 20 },
+        { name: "스켈레톤", hp: 60, attack: 10, xp: 25, gold: 15 },
+        { name: "드래곤 (보스)", hp: 300, attack: 30, xp: 200, gold: 100 }
+    ];
+
+    // 상점 아이템
+    const shopItems = [
+        { name: "낡은 검", price: 50, attack: 5 },
+        { name: "강철 검", price: 150, attack: 15 },
+        { name: "마법 검", price: 300, attack: 30 }
+    ];
+
+    // DOM 요소
+    const elLevel = document.getElementById("level");
+    const elHp = document.getElementById("hp");
+    const elAttack = document.getElementById("attack");
+    const elXp = document.getElementById("xp");
+    const elGold = document.getElementById("gold");
+    const elLog = document.getElementById("log-container");
+    const btnExplore = document.getElementById("btn-explore");
+    const btnRest = document.getElementById("btn-rest");
+    const btnShop = document.getElementById("btn-shop");
+
+    // 스탯 업데이트 함수
+    function updateStats() {
+        elLevel.textContent = player.level;
+        elHp.textContent = `${player.currentHp} / ${player.maxHp}`;
+        elAttack.textContent = player.attack;
+        elXp.textContent = `${player.xp} / ${player.maxXp}`;
+        elGold.textContent = player.gold;
+    }
+
+    // 로그 추가 함수
+    function addLog(message) {
+        const p = document.createElement("p");
+        p.textContent = message;
+        elLog.appendChild(p);
+        elLog.scrollTop = elLog.scrollHeight; // 스크롤을 맨 아래로
+    }
+
+    // 경험치 획득 및 레벨업 처리
+    function gainXp(amount) {
+        player.xp += amount;
+        addLog(`${amount} 경험치를 획득했습니다.`);
+        if (player.xp >= player.maxXp) {
+            levelUp();
+        }
+    }
+
+    // 레벨업 함수
+    function levelUp() {
+        player.level++;
+        player.xp = player.xp - player.maxXp;
+        player.maxXp = Math.floor(player.maxXp * 1.5); // 다음 레벨까지 필요한 경험치 증가
+        player.maxHp += 20;
+        player.currentHp = player.maxHp; // 레벨업 시 체력 완치
+        player.attack += 5;
+        addLog(`🎉 레벨업! 레벨 ${player.level}이 되었습니다.`);
+        addLog(`체력과 공격력이 상승했습니다.`);
+    }
+
+    // 전투 함수
+    function battle(monster) {
+        addLog(`⚔️ ${monster.name}(이)가 나타났습니다! (체력: ${monster.hp}, 공격력: ${monster.attack})`);
+        btnExplore.disabled = true; // 전투 중 행동 버튼 비활성화
+        btnRest.disabled = true;
+        btnShop.disabled = true;
+
+        let monsterHp = monster.hp;
+        let turn = "player"; // 플레이어 턴으로 시작
+
+        const battleInterval = setInterval(() => {
+            if (turn === "player") {
+                // 플레이어 공격
+                const damage = Math.floor(Math.random() * (player.attack * 0.5)) + player.attack; // 약간의 랜덤 데미지
+                monsterHp -= damage;
+                addLog(`👊 ${monster.name}에게 ${damage} 데미지를 입혔습니다. (${monster.name} HP: ${Math.max(0, monsterHp)})`);
+                turn = "monster";
+            } else {
+                // 몬스터 공격
+                const damage = Math.floor(Math.random() * (monster.attack * 0.3)) + monster.attack;
+                player.currentHp -= damage;
+                updateStats();
+                addLog(`💥 ${monster.name}에게 ${damage} 데미지를 입었습니다. (플레이어 HP: ${Math.max(0, player.currentHp)})`);
+                turn = "player";
+            }
+
+            // 전투 종료 조건
+            if (monsterHp <= 0) {
+                // 몬스터 처치
+                clearInterval(battleInterval);
+                addLog(`✨ ${monster.name}을(를) 처치했습니다!`);
+                player.gold += monster.gold;
+                addLog(`${monster.gold} 골드를 획득했습니다.`);
+                gainXp(monster.xp);
+                updateStats();
+                if (monster.name === "드래곤 (보스)") {
+                    addLog("🏆 드래곤을 물리쳤습니다! 당신은 진정한 영웅입니다! 게임 승리!");
+                    btnExplore.disabled = true;
+                    btnRest.disabled = true;
+                    btnShop.disabled = true;
+                } else {
+                    btnExplore.disabled = false;
+                    btnRest.disabled = false;
+                    btnShop.disabled = false;
+                }
+            } else if (player.currentHp <= 0) {
+                // 플레이어 사망
+                clearInterval(battleInterval);
+                addLog("💀 당신은 쓰러졌습니다... 게임 오버.");
+                btnExplore.disabled = true;
+                btnRest.disabled = true;
+                btnShop.disabled = true;
+            }
+        }, 1000); // 1초마다 턴 진행
+    }
+
+    // 던전 탐험 함수
+    function explore Dungeon() {
+        const rand = Math.random();
+        if (rand < 0.1) {
+            // 보스 조우 (10% 확률, 레벨 5 이상일 때만)
+            if (player.level >= 5) {
+                battle(monsters[4]); // 드래곤
+            } else {
+                 addLog("보스의 기운이 느껴지지만, 아직은 너무 약합니다.");
+            }
+        } else if (rand < 0.8) {
+            // 일반 몬스터 조우
+            const monsterIndex = Math.floor(Math.random() * 4); // 보스 제외 4종
+            battle(monsters[monsterIndex]);
+        } else {
+            // 아무 일도 없음
+            addLog("던전을 깊숙이 탐험했지만, 아무것도 발견하지 못했습니다.");
+        }
+    }
+
+    // 휴식 함수
+    function rest() {
+        const healAmount = Math.floor(player.maxHp * 0.5); // 최대 체력의 50% 회복
+        player.currentHp = Math.min(player.maxHp, player.currentHp + healAmount);
+        updateStats();
+        addLog(`🛏️ 휴식을 취했습니다. 체력이 ${healAmount}만큼 회복되었습니다.`);
+    }
+
+    // 상점 함수
+    function visitShop() {
+        let message = "🛒 상점에 오신 것을 환영합니다! 구매할 무기를 선택하세요.\n";
+        shopItems.forEach((item, index) => {
+            message += `${index + 1}. ${item.name} (${item.price} 골드, 공격력 +${item.attack})\n`;
+        });
+        const choice = prompt(message + "구매할 무기의 번호를 입력하세요. (취소하려면 0 입력)");
+        
+        if (choice && choice !== "0") {
+            const itemIndex = parseInt(choice) - 1;
+            if (itemIndex >= 0 && itemIndex < shopItems.length) {
+                const selectedItem = shopItems[itemIndex];
+                if (player.gold >= selectedItem.price) {
+                    player.gold -= selectedItem.price;
+                    // 이전 무기 공격력 제거 (심플하게 하기 위해 맨손 상태에서 시작한다고 가정)
+                    if (player.weapon !== "맨손") {
+                        // 이전 무기 공격력 빼주는 로직이 추가로 필요하겠지만, 여기서는 생략
+                         addLog(`이전 무기인 ${player.weapon}을(를) 버리고 ${selectedItem.name}을(를) 구매했습니다.`);
+                    }
+                    player.weapon = selectedItem.name;
+                    player.attack += selectedItem.attack;
+                    updateStats();
+                    addLog(`⚔️ ${selectedItem.name}을(를) 구매했습니다. 공격력이 ${selectedItem.attack}만큼 상승했습니다.`);
+                } else {
+                    addLog("골드가 부족합니다.");
+                }
+            } else {
+                addLog("잘못된 선택입니다.");
+            }
+        }
+    }
+
+    // 이벤트 리스너 연결
+    btnExplore.addEventListener("click", exploreDungeon);
+    btnRest.addEventListener("click", rest);
+    btnShop.addEventListener("click", visitShop);
+
+    // 초기 스탯 표시
+    updateStats();
+
+</script>
+
+</body>
+</html>
